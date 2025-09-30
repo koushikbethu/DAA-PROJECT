@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Recipe Recommendations - Flavor Graph Navigator{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <h2 class="text-center mb-4"><i class="fas fa-lightbulb text-warning"></i> Recipe Recommendations</h2>
+            <p class="text-center text-muted mb-5">Get personalized recipe suggestions using advanced graph algorithms</p>
+
+            <!-- Recommendation Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="recommendationForm">
+                        <div class="mb-3">
+                            <label for="startRecipe" class="form-label">Starting Recipe</label>
+                            <select class="form-select" id="startRecipe" required>
+                                <option value="">Choose a recipe to start from...</option>
+                                {% for recipe in recipes %}
+                                <option value="{{ recipe.id }}">{{ recipe.name }} ({{ recipe.cuisine|title }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="algorithm" class="form-label">Algorithm</label>
+                            <select class="form-select" id="algorithm">
+                                <option value="greedy">Greedy - Quick recommendations</option>
+                                <option value="bfs">Breadth-First Search - Layer by layer exploration</option>
+                                <option value="dfs">Depth-First Search - Deep exploration</option>
+                                <option value="backtrack">Backtracking - Path-based discovery</option>
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="cuisine" class="form-label">Preferred Cuisine (Optional)</label>
+                                    <select class="form-select" id="cuisine">
+                                        <option value="">Any cuisine</option>
+                                        <option value="italian">Italian</option>
+                                        <option value="indian">Indian</option>
+                                        <option value="asian">Asian</option>
+                                        <option value="greek">Greek</option>
+                                        <option value="american">American</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="difficulty" class="form-label">Preferred Difficulty (Optional)</label>
+                                    <select class="form-select" id="difficulty">
+                                        <option value="">Any difficulty</option>
+                                        <option value="easy">Easy</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="hard">Hard</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="numRecommendations" class="form-label">Number of Recommendations</label>
+                            <select class="form-select" id="numRecommendations">
+                                <option value="3">3 recommendations</option>
+                                <option value="5">5 recommendations</option>
+                                <option value="7">7 recommendations</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> Get Recommendations
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center d-none">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Finding perfect recipes for you...</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultsContainer" class="d-none">
+                <h4 class="mb-3">Recommendations <span id="algorithmUsed" class="badge bg-info"></span></h4>
+                <div id="recommendationResults" class="row g-3">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+
+            <!-- No Results -->
+            <div id="noResults" class="alert alert-warning d-none">
+                <h5><i class="fas fa-exclamation-triangle"></i> No Recommendations Found</h5>
+                <p>Try adjusting your preferences or choosing a different starting recipe.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    $('#recommendationForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        // Show loading, hide results
+        $('#loadingSpinner').removeClass('d-none');
+        $('#resultsContainer').addClass('d-none');
+        $('#noResults').addClass('d-none');
+        
+        // Collect form data
+        const formData = {
+            start_recipe: $('#startRecipe').val(),
+            method: $('#algorithm').val(),
+            num_recommendations: parseInt($('#numRecommendations').val()),
+            preferences: {}
+        };
+        
+        // Add preferences if selected
+        if ($('#cuisine').val()) {
+            formData.preferences.cuisine = $('#cuisine').val();
+        }
+        if ($('#difficulty').val()) {
+            formData.preferences.difficulty = $('#difficulty').val();
+        }
+        
+        // Make API request
+        $.ajax({
+            url: '/api/recommendations',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                $('#loadingSpinner').addClass('d-none');
+                
+                if (response.success && response.recommendations.length > 0) {
+                    displayRecommendations(response.recommendations, response.method);
+                } else {
+                    $('#noResults').removeClass('d-none');
+                }
+            },
+            error: function() {
+                $('#loadingSpinner').addClass('d-none');
+                alert('Error getting recommendations. Please try again.');
+            }
+        });
+    });
+    
+    function displayRecommendations(recommendations, method) {
+        const container = $('#recommendationResults');
+        container.empty();
+        
+        $('#algorithmUsed').text(method.toUpperCase());
+        
+        recommendations.forEach(function(recipe, index) {
+            const difficultyColor = {
+                'easy': 'success',
+                'medium': 'warning', 
+                'hard': 'danger'
+            }[recipe.difficulty] || 'secondary';
+            
+            const recipeCard = `
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 recipe-card shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">${recipe.name}</h5>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-globe"></i> ${recipe.cuisine.charAt(0).toUpperCase() + recipe.cuisine.slice(1)}
+                            </p>
+                            <p class="mb-2">
+                                <span class="badge bg-${difficultyColor}">${recipe.difficulty.charAt(0).toUpperCase() + recipe.difficulty.slice(1)}</span>
+                                <span class="badge bg-light text-dark ms-1">
+                                    <i class="fas fa-clock"></i> ${recipe.cooking_time} min
+                                </span>
+                            </p>
+                            <p class="card-text small">
+                                <strong>Ingredients:</strong> ${recipe.ingredients.slice(0, 3).join(', ')}
+                                ${recipe.ingredients.length > 3 ? '...' : ''}
+                            </p>
+                            <a href="/recipe-details/${recipe.id}" class="btn btn-outline-primary btn-sm">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.append(recipeCard);
+        });
+        
+        $('#resultsContainer').removeClass('d-none');
+    }
+});
+</script>
+{% endblock %}

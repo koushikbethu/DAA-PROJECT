@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Find by Ingredients - Flavor Graph Navigator{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <h2 class="text-center mb-4"><i class="fas fa-search text-success"></i> Find Recipe by Ingredients</h2>
+            <p class="text-center text-muted mb-5">Enter your available ingredients and we'll find the perfect recipe!</p>
+
+            <!-- Ingredients Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="ingredientsForm">
+                        <div class="mb-3">
+                            <label for="ingredients" class="form-label">Available Ingredients</label>
+                            <textarea class="form-control" id="ingredients" rows="3" 
+                                placeholder="Enter ingredients separated by commas (e.g., chicken, onion, garlic, ginger, tomatoes)"
+                                required></textarea>
+                            <div class="form-text">Separate ingredients with commas. Be specific (e.g., "chicken breast" instead of just "chicken")</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-utensils"></i> Find Best Recipe
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sample Ingredients -->
+            <div class="card bg-light mb-4">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-lightbulb"></i> Quick Examples</h6>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-secondary btn-sm w-100 sample-ingredients" 
+                                data-ingredients="pasta, eggs, bacon, parmesan, black_pepper">
+                                Italian Pasta Ingredients
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-secondary btn-sm w-100 sample-ingredients" 
+                                data-ingredients="chicken, onion, garlic, ginger, curry_powder">
+                                Indian Curry Base
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-secondary btn-sm w-100 sample-ingredients" 
+                                data-ingredients="tomatoes, cucumber, olives, feta_cheese">
+                                Greek Salad Basics
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-secondary btn-sm w-100 sample-ingredients" 
+                                data-ingredients="beef, broccoli, soy_sauce, garlic">
+                                Asian Stir Fry
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center d-none">
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Analyzing your ingredients...</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultsContainer" class="d-none">
+                <h4 class="mb-3"><i class="fas fa-trophy text-warning"></i> Best Match Found!</h4>
+                <div id="recipeResult">
+                    <!-- Recipe result will be populated here -->
+                </div>
+            </div>
+
+            <!-- No Results -->
+            <div id="noResults" class="alert alert-warning d-none">
+                <h5><i class="fas fa-exclamation-triangle"></i> No Perfect Match Found</h5>
+                <p>We couldn't find a recipe that matches your available ingredients. Try:</p>
+                <ul class="mb-0">
+                    <li>Adding more common ingredients to your list</li>
+                    <li>Checking the spelling of ingredient names</li>
+                    <li>Using simpler ingredient names (e.g., "chicken" instead of "chicken breast")</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Handle sample ingredient buttons
+    $('.sample-ingredients').on('click', function() {
+        const ingredients = $(this).data('ingredients');
+        $('#ingredients').val(ingredients);
+    });
+
+    $('#ingredientsForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        // Show loading, hide results
+        $('#loadingSpinner').removeClass('d-none');
+        $('#resultsContainer').addClass('d-none');
+        $('#noResults').addClass('d-none');
+        
+        // Get ingredients and clean them up
+        const ingredientsText = $('#ingredients').val().trim();
+        const ingredients = ingredientsText.split(',').map(ingredient => ingredient.trim()).filter(ingredient => ingredient.length > 0);
+        
+        if (ingredients.length === 0) {
+            alert('Please enter at least one ingredient');
+            $('#loadingSpinner').addClass('d-none');
+            return;
+        }
+        
+        // Make API request
+        $.ajax({
+            url: '/api/ingredients',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ ingredients: ingredients }),
+            success: function(response) {
+                $('#loadingSpinner').addClass('d-none');
+                
+                if (response.success && response.recipe && response.recipe.name) {
+                    displayRecipe(response.recipe, ingredients);
+                } else {
+                    $('#noResults').removeClass('d-none');
+                }
+            },
+            error: function() {
+                $('#loadingSpinner').addClass('d-none');
+                alert('Error finding recipe. Please try again.');
+            }
+        });
+    });
+    
+    function displayRecipe(recipe, userIngredients) {
+        const difficultyColor = {
+            'easy': 'success',
+            'medium': 'warning', 
+            'hard': 'danger'
+        }[recipe.difficulty] || 'secondary';
+        
+        // Calculate ingredient match
+        const recipeIngredients = recipe.ingredients || [];
+        const matchedIngredients = recipeIngredients.filter(ingredient => 
+            userIngredients.some(userIng => 
+                userIng.toLowerCase().includes(ingredient.toLowerCase()) || 
+                ingredient.toLowerCase().includes(userIng.toLowerCase())
+            )
+        );
+        const matchPercentage = recipeIngredients.length > 0 ? 
+            Math.round((matchedIngredients.length / recipeIngredients.length) * 100) : 0;
+        
+        const recipeCard = `
+            <div class="card border-success shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-utensils"></i> ${recipe.name}
+                        <span class="badge bg-light text-success ms-2">${matchPercentage}% Match</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6><i class="fas fa-info-circle"></i> Recipe Details</h6>
+                            <p class="mb-2">
+                                <strong>Cuisine:</strong> <span class="badge bg-primary">${recipe.cuisine.charAt(0).toUpperCase() + recipe.cuisine.slice(1)}</span>
+                            </p>
+                            <p class="mb-2">
+                                <strong>Difficulty:</strong> <span class="badge bg-${difficultyColor}">${recipe.difficulty.charAt(0).toUpperCase() + recipe.difficulty.slice(1)}</span>
+                            </p>
+                            <p class="mb-3">
+                                <strong>Cooking Time:</strong> <span class="badge bg-dark"><i class="fas fa-clock"></i> ${recipe.cooking_time} minutes</span>
+                            </p>
+                            
+                            <h6><i class="fas fa-shopping-list"></i> Required Ingredients</h6>
+                            <div class="mb-3">
+                                ${recipeIngredients.map(ingredient => {
+                                    const isMatched = matchedIngredients.includes(ingredient);
+                                    return `<span class="badge ${isMatched ? 'bg-success' : 'bg-secondary'} me-1 mb-1">
+                                        ${isMatched ? '<i class="fas fa-check"></i>' : '<i class="fas fa-shopping-cart"></i>'} 
+                                        ${ingredient.replace(/_/g, ' ')}
+                                    </span>`;
+                                }).join('')}
+                            </div>
+                            
+                            <a href="/recipe-details/${recipe.id}" class="btn btn-success">
+                                <i class="fas fa-eye"></i> View Full Recipe
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="bg-light p-3 rounded">
+                                <h6><i class="fas fa-chart-pie"></i> Match Analysis</h6>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-success" style="width: ${matchPercentage}%"></div>
+                                </div>
+                                <small class="text-muted">
+                                    ${matchedIngredients.length} of ${recipeIngredients.length} ingredients available
+                                </small>
+                                
+                                ${recipeIngredients.length - matchedIngredients.length > 0 ? `
+                                <div class="mt-3">
+                                    <h6 class="small"><i class="fas fa-plus"></i> Still Need:</h6>
+                                    <small class="text-danger">
+                                        ${recipeIngredients.filter(ing => !matchedIngredients.includes(ing))
+                                            .map(ing => ing.replace(/_/g, ' ')).join(', ')}
+                                    </small>
+                                </div>
+                                ` : `
+                                <div class="mt-3 text-success">
+                                    <small><i class="fas fa-star"></i> You have all ingredients!</small>
+                                </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        $('#recipeResult').html(recipeCard);
+        $('#resultsContainer').removeClass('d-none');
+    }
+});
+</script>
+{% endblock %}

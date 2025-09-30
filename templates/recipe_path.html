@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Recipe Path - Flavor Graph Navigator{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <h2 class="text-center mb-4"><i class="fas fa-route text-warning"></i> Recipe Path Discovery</h2>
+            <p class="text-center text-muted mb-5">Find connections between recipes using graph pathfinding algorithms</p>
+
+            <!-- Recipe Path Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="recipePathForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="startRecipe" class="form-label">Starting Recipe</label>
+                                    <select class="form-select" id="startRecipe" required>
+                                        <option value="">Choose starting recipe...</option>
+                                        {% for recipe in recipes %}
+                                        <option value="{{ recipe.id }}">{{ recipe.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="endRecipe" class="form-label">Target Recipe</label>
+                                    <select class="form-select" id="endRecipe" required>
+                                        <option value="">Choose target recipe...</option>
+                                        {% for recipe in recipes %}
+                                        <option value="{{ recipe.id }}">{{ recipe.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-warning w-100">
+                            <i class="fas fa-search"></i> Find Recipe Path
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Path Examples -->
+            <div class="card bg-light mb-4">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-lightbulb"></i> Try These Paths</h6>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-warning btn-sm w-100 sample-path" 
+                                data-start="pasta_carbonara" data-end="chicken_curry">
+                                Italian → Indian Journey
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-warning btn-sm w-100 sample-path" 
+                                data-start="greek_salad" data-end="beef_stir_fry">
+                                Greek → Asian Connection
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center d-none">
+                <div class="spinner-border text-warning" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Discovering recipe connections...</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultsContainer" class="d-none">
+                <h4 class="mb-3"><i class="fas fa-map-marked-alt text-success"></i> Recipe Path Found!</h4>
+                <div id="pathResults">
+                    <!-- Path results will be populated here -->
+                </div>
+            </div>
+
+            <!-- No Results -->
+            <div id="noResults" class="alert alert-warning d-none">
+                <h5><i class="fas fa-exclamation-triangle"></i> No Path Found</h5>
+                <p>Could not find a connection between these recipes. This might mean:</p>
+                <ul class="mb-0">
+                    <li>The recipes are too different in ingredients</li>
+                    <li>No intermediate recipes bridge the gap</li>
+                    <li>Try different recipe combinations</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Handle sample path buttons
+    $('.sample-path').on('click', function() {
+        const startRecipe = $(this).data('start');
+        const endRecipe = $(this).data('end');
+        
+        $('#startRecipe').val(startRecipe);
+        $('#endRecipe').val(endRecipe);
+    });
+
+    $('#recipePathForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const startRecipe = $('#startRecipe').val();
+        const endRecipe = $('#endRecipe').val();
+        
+        if (startRecipe === endRecipe) {
+            alert('Please select different start and end recipes');
+            return;
+        }
+        
+        // Show loading, hide results
+        $('#loadingSpinner').removeClass('d-none');
+        $('#resultsContainer').addClass('d-none');
+        $('#noResults').addClass('d-none');
+        
+        // Make API request
+        $.ajax({
+            url: '/api/recipe-path',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                start_recipe: startRecipe,
+                end_recipe: endRecipe
+            }),
+            success: function(response) {
+                $('#loadingSpinner').addClass('d-none');
+                
+                if (response.success && response.path && response.path.length > 0) {
+                    displayPath(response.path);
+                } else {
+                    $('#noResults').removeClass('d-none');
+                }
+            },
+            error: function() {
+                $('#loadingSpinner').addClass('d-none');
+                alert('Error finding recipe path. Please try again.');
+            }
+        });
+    });
+    
+    function displayPath(path) {
+        const container = $('#pathResults');
+        container.empty();
+        
+        if (path.length === 0) {
+            $('#noResults').removeClass('d-none');
+            return;
+        }
+        
+        // Create path visualization
+        let pathHtml = '<div class="recipe-path">';
+        
+        path.forEach(function(recipe, index) {
+            const difficultyColor = {
+                'easy': 'success',
+                'medium': 'warning', 
+                'hard': 'danger'
+            }[recipe.difficulty] || 'secondary';
+            
+            const isFirst = index === 0;
+            const isLast = index === path.length - 1;
+            const stepNumber = index + 1;
+            
+            pathHtml += `
+                <div class="d-flex align-items-center mb-3">
+                    <div class="flex-shrink-0">
+                        <div class="bg-${isFirst ? 'success' : isLast ? 'danger' : 'warning'} text-white rounded-circle d-flex align-items-center justify-content-center" 
+                             style="width: 40px; height: 40px; font-weight: bold;">
+                            ${stepNumber}
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="card ${isFirst ? 'border-success' : isLast ? 'border-danger' : 'border-warning'} shadow-sm">
+                            <div class="card-body py-3">
+                                <div class="row align-items-center">
+                                    <div class="col">
+                                        <h6 class="card-title mb-1">
+                                            ${recipe.name}
+                                            ${isFirst ? '<span class="badge bg-success ms-2">START</span>' : ''}
+                                            ${isLast ? '<span class="badge bg-danger ms-2">TARGET</span>' : ''}
+                                        </h6>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-globe"></i> ${recipe.cuisine.charAt(0).toUpperCase() + recipe.cuisine.slice(1)} • 
+                                            <span class="badge bg-${difficultyColor}">${recipe.difficulty}</span> • 
+                                            <i class="fas fa-clock"></i> ${recipe.cooking_time} min
+                                        </p>
+                                    </div>
+                                    <div class="col-auto">
+                                        <a href="/recipe-details/${recipe.id}" class="btn btn-outline-primary btn-sm">
+                                            Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add arrow between steps (except for last item)
+            if (index < path.length - 1) {
+                pathHtml += `
+                    <div class="d-flex justify-content-center mb-3">
+                        <i class="fas fa-arrow-down text-muted" style="font-size: 1.5rem;"></i>
+                    </div>
+                `;
+            }
+        });
+        
+        pathHtml += '</div>';
+        
+        // Add path summary
+        pathHtml += `
+            <div class="card bg-light mt-4">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-chart-line"></i> Path Analysis</h6>
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="fw-bold text-primary">${path.length}</div>
+                            <small class="text-muted">Total Steps</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="fw-bold text-primary">${path.length - 1}</div>
+                            <small class="text-muted">Connections</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="fw-bold text-primary">${[...new Set(path.map(r => r.cuisine))].length}</div>
+                            <small class="text-muted">Cuisines</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="fw-bold text-primary">${Math.round(path.reduce((sum, r) => sum + r.cooking_time, 0) / path.length)}</div>
+                            <small class="text-muted">Avg Cook Time</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        container.html(pathHtml);
+        $('#resultsContainer').removeClass('d-none');
+    }
+});
+</script>
+{% endblock %}

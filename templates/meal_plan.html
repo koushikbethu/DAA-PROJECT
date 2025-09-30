@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}Meal Planning - Flavor Graph Navigator{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <h2 class="text-center mb-4"><i class="fas fa-calendar-alt text-info"></i> Meal Planning</h2>
+            <p class="text-center text-muted mb-5">Create optimal meal plans using advanced backtracking algorithms</p>
+
+            <!-- Meal Plan Form -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form id="mealPlanForm">
+                        <div class="mb-3">
+                            <label for="numMeals" class="form-label">Number of Meals</label>
+                            <select class="form-select" id="numMeals">
+                                <option value="3">3 meals (recommended)</option>
+                                <option value="5">5 meals</option>
+                                <option value="7">7 meals (weekly)</option>
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="planCuisine" class="form-label">Preferred Cuisine (Optional)</label>
+                                    <select class="form-select" id="planCuisine">
+                                        <option value="">Mix of cuisines</option>
+                                        <option value="italian">Italian Focus</option>
+                                        <option value="indian">Indian Focus</option>
+                                        <option value="asian">Asian Focus</option>
+                                        <option value="greek">Greek Focus</option>
+                                        <option value="american">American Focus</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="planDifficulty" class="form-label">Preferred Difficulty (Optional)</label>
+                                    <select class="form-select" id="planDifficulty">
+                                        <option value="">Mixed difficulty</option>
+                                        <option value="easy">Easy only</option>
+                                        <option value="medium">Medium only</option>
+                                        <option value="hard">Hard only</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Planning Goals</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="varietyGoal" checked>
+                                <label class="form-check-label" for="varietyGoal">
+                                    Maximize cuisine variety
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="timeGoal">
+                                <label class="form-check-label" for="timeGoal">
+                                    Prefer quick cooking times
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-info w-100">
+                            <i class="fas fa-magic"></i> Create Meal Plan
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Meal Plan Options -->
+            <div class="card bg-light mb-4">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-lightning-bolt"></i> Quick Meal Plans</h6>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-info btn-sm w-100 quick-plan" 
+                                data-meals="3" data-cuisine="" data-difficulty="easy">
+                                Easy 3-Meal Plan
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-info btn-sm w-100 quick-plan" 
+                                data-meals="5" data-cuisine="" data-difficulty="">
+                                Variety 5-Meal Plan
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-info btn-sm w-100 quick-plan" 
+                                data-meals="7" data-cuisine="" data-difficulty="">
+                                Weekly Meal Plan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center d-none">
+                <div class="spinner-border text-info" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Creating your optimal meal plan...</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultsContainer" class="d-none">
+                <h4 class="mb-3"><i class="fas fa-utensils text-success"></i> Your Meal Plan</h4>
+                <div id="mealPlanResults">
+                    <!-- Meal plan results will be populated here -->
+                </div>
+                
+                <!-- Meal Plan Summary -->
+                <div id="planSummary" class="card bg-light mt-4">
+                    <div class="card-body">
+                        <h6 class="card-title"><i class="fas fa-chart-bar"></i> Plan Summary</h6>
+                        <div id="summaryContent">
+                            <!-- Summary will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- No Results -->
+            <div id="noResults" class="alert alert-warning d-none">
+                <h5><i class="fas fa-exclamation-triangle"></i> Could Not Create Meal Plan</h5>
+                <p>Unable to generate a meal plan with your current preferences. Try:</p>
+                <ul class="mb-0">
+                    <li>Reducing the number of meals</li>
+                    <li>Removing cuisine or difficulty restrictions</li>
+                    <li>Allowing mixed preferences</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Handle quick plan buttons
+    $('.quick-plan').on('click', function() {
+        const meals = $(this).data('meals');
+        const cuisine = $(this).data('cuisine');
+        const difficulty = $(this).data('difficulty');
+        
+        $('#numMeals').val(meals);
+        $('#planCuisine').val(cuisine);
+        $('#planDifficulty').val(difficulty);
+        
+        $('#mealPlanForm').submit();
+    });
+
+    $('#mealPlanForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        // Show loading, hide results
+        $('#loadingSpinner').removeClass('d-none');
+        $('#resultsContainer').addClass('d-none');
+        $('#noResults').addClass('d-none');
+        
+        // Collect form data
+        const formData = {
+            num_meals: parseInt($('#numMeals').val()),
+            preferences: {}
+        };
+        
+        // Add preferences if selected
+        if ($('#planCuisine').val()) {
+            formData.preferences.cuisine = $('#planCuisine').val();
+        }
+        if ($('#planDifficulty').val()) {
+            formData.preferences.difficulty = $('#planDifficulty').val();
+        }
+        
+        // Make API request
+        $.ajax({
+            url: '/api/meal-plan',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(response) {
+                $('#loadingSpinner').addClass('d-none');
+                
+                if (response.success && response.meal_plan.length > 0) {
+                    displayMealPlan(response.meal_plan);
+                } else {
+                    $('#noResults').removeClass('d-none');
+                }
+            },
+            error: function() {
+                $('#loadingSpinner').addClass('d-none');
+                alert('Error creating meal plan. Please try again.');
+            }
+        });
+    });
+    
+    function displayMealPlan(mealPlan) {
+        const container = $('#mealPlanResults');
+        container.empty();
+        
+        // Display each meal
+        mealPlan.forEach(function(recipe, index) {
+            const difficultyColor = {
+                'easy': 'success',
+                'medium': 'warning', 
+                'hard': 'danger'
+            }[recipe.difficulty] || 'secondary';
+            
+            const mealCard = `
+                <div class="card mb-3 shadow-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center" 
+                                     style="width: 40px; height: 40px; font-weight: bold;">
+                                    ${index + 1}
+                                </div>
+                            </div>
+                            <div class="col">
+                                <h5 class="card-title mb-1">${recipe.name}</h5>
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-globe"></i> ${recipe.cuisine.charAt(0).toUpperCase() + recipe.cuisine.slice(1)} • 
+                                    <span class="badge bg-${difficultyColor}">${recipe.difficulty}</span> • 
+                                    <i class="fas fa-clock"></i> ${recipe.cooking_time} min
+                                </p>
+                                <p class="card-text small mb-0">
+                                    <strong>Key ingredients:</strong> ${recipe.ingredients.slice(0, 4).join(', ')}
+                                    ${recipe.ingredients.length > 4 ? '...' : ''}
+                                </p>
+                            </div>
+                            <div class="col-auto">
+                                <a href="/recipe-details/${recipe.id}" class="btn btn-outline-primary btn-sm">
+                                    View Recipe
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.append(mealCard);
+        });
+        
+        // Display summary
+        displayPlanSummary(mealPlan);
+        
+        $('#resultsContainer').removeClass('d-none');
+    }
+    
+    function displayPlanSummary(mealPlan) {
+        const cuisines = [...new Set(mealPlan.map(recipe => recipe.cuisine))];
+        const difficulties = mealPlan.map(recipe => recipe.difficulty);
+        const totalTime = mealPlan.reduce((sum, recipe) => sum + recipe.cooking_time, 0);
+        const avgTime = Math.round(totalTime / mealPlan.length);
+        
+        const difficultyCount = {
+            easy: difficulties.filter(d => d === 'easy').length,
+            medium: difficulties.filter(d => d === 'medium').length,
+            hard: difficulties.filter(d => d === 'hard').length
+        };
+        
+        const summaryHtml = `
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h6 class="text-info">${mealPlan.length}</h6>
+                        <small class="text-muted">Total Meals</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h6 class="text-info">${cuisines.length}</h6>
+                        <small class="text-muted">Different Cuisines</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h6 class="text-info">${avgTime} min</h6>
+                        <small class="text-muted">Avg Cook Time</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <h6 class="text-info">${totalTime} min</h6>
+                        <small class="text-muted">Total Cook Time</small>
+                    </div>
+                </div>
+            </div>
+            
+            <hr>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="small mb-2"><i class="fas fa-globe"></i> Cuisines Included:</h6>
+                    <div>
+                        ${cuisines.map(cuisine => 
+                            `<span class="badge bg-primary me-1">${cuisine.charAt(0).toUpperCase() + cuisine.slice(1)}</span>`
+                        ).join('')}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="small mb-2"><i class="fas fa-chart-bar"></i> Difficulty Breakdown:</h6>
+                    <div>
+                        ${difficultyCount.easy > 0 ? `<span class="badge bg-success me-1">Easy: ${difficultyCount.easy}</span>` : ''}
+                        ${difficultyCount.medium > 0 ? `<span class="badge bg-warning me-1">Medium: ${difficultyCount.medium}</span>` : ''}
+                        ${difficultyCount.hard > 0 ? `<span class="badge bg-danger me-1">Hard: ${difficultyCount.hard}</span>` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        $('#summaryContent').html(summaryHtml);
+    }
+});
+</script>
+{% endblock %}

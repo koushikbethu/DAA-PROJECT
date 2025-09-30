@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Flavor Graph Navigator - Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="bg-light py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold text-dark">🍽️ Flavor Graph Navigator</h1>
+                <p class="lead text-muted">Discover new recipes using advanced graph algorithms. Navigate through flavors, find perfect matches for your ingredients, and create optimal meal plans.</p>
+                <a href="{{ url_for('recommendations_page') }}" class="btn btn-primary btn-lg">Get Started</a>
+            </div>
+            <div class="col-lg-6">
+                <div class="text-center">
+                    <i class="fas fa-project-diagram" style="font-size: 8rem; color: #ff6b35; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container my-5">
+    <div class="row text-center mb-5">
+        <div class="col">
+            <h2 class="fw-bold">Explore Recipe Connections</h2>
+            <p class="text-muted">Choose from multiple graph algorithms to discover your next favorite dish</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recipe Recommendations -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <h5 class="card-title">Smart Recommendations</h5>
+                    <p class="card-text">Get personalized recipe suggestions using BFS, DFS, Backtracking, or Greedy algorithms.</p>
+                    <a href="{{ url_for('recommendations_page') }}" class="btn btn-primary">Explore</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ingredient Search -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h5 class="card-title">Find by Ingredients</h5>
+                    <p class="card-text">Enter your available ingredients and find the perfect recipe to cook tonight.</p>
+                    <a href="{{ url_for('ingredients_page') }}" class="btn btn-primary">Search</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Meal Planning -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <h5 class="card-title">Meal Planning</h5>
+                    <p class="card-text">Create optimal meal plans using advanced backtracking algorithms.</p>
+                    <a href="{{ url_for('meal_plan_page') }}" class="btn btn-primary">Plan</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recipe Paths -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-route"></i>
+                    </div>
+                    <h5 class="card-title">Recipe Paths</h5>
+                    <p class="card-text">Discover connections between recipes and find culinary journeys.</p>
+                    <a href="{{ url_for('recipe_path_page') }}" class="btn btn-primary">Discover</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Recipes -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <h5 class="card-title">Browse All Recipes</h5>
+                    <p class="card-text">Explore our complete collection of recipes with detailed information.</p>
+                    <a href="{{ url_for('all_recipes_page') }}" class="btn btn-primary">Browse</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Similar Recipes -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-sitemap"></i>
+                    </div>
+                    <h5 class="card-title">Similar Recipes</h5>
+                    <p class="card-text">Find recipes similar to your favorites based on ingredient analysis.</p>
+                    <a href="{{ url_for('similar_recipes_page') }}" class="btn btn-primary">Find Similar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Algorithm Info Section -->
+<div class="bg-light py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h3 class="fw-bold mb-4">Powered by Graph Algorithms</h3>
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <span class="badge bg-primary algorithm-badge">Breadth-First Search</span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="badge bg-success algorithm-badge">Depth-First Search</span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="badge bg-warning algorithm-badge">Backtracking</span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="badge bg-info algorithm-badge">Greedy Algorithms</span>
+                    </div>
+                </div>
+                <p class="text-muted mt-4">Each algorithm offers a unique approach to recipe discovery, from comprehensive searches to quick optimizations.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
